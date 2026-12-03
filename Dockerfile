@@ -66,16 +66,28 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
 
-# Download ONNX Runtime 1.24.3
+# ONNX Runtime 1.24.3 shared library, taken from the PyPI manylinux wheel:
+# github.com/microsoft/onnxruntime releases are no longer reachable (404). The wheel
+# ships the same libonnxruntime.so as the release tarball, as capi/libonnxruntime.so.<ver>.
+# URL + sha256 are pinned per arch (https://pypi.org/pypi/onnxruntime/1.24.3/json).
 ARG TARGETARCH
 RUN ORT_VER="1.24.3" && \
-    if [ "$TARGETARCH" = "arm64" ]; then ORT_ARCH="aarch64"; else ORT_ARCH="x64"; fi && \
-    curl -L -o /tmp/ort.tgz \
-      "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VER}/onnxruntime-linux-${ORT_ARCH}-${ORT_VER}.tgz" && \
-    tar -xzf /tmp/ort.tgz -C /tmp/ && \
-    cp /tmp/onnxruntime-linux-${ORT_ARCH}-${ORT_VER}/lib/libonnxruntime.so /usr/lib/ && \
+    if [ "$TARGETARCH" = "arm64" ]; then \
+      ORT_WHL="1c/dc/1f5489f7b21817d4ad352bf7a92a252bd5b438bcbaa7ad20ea50814edc79/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl"; \
+      ORT_SHA="0a9847b870b6cb462652b547bc98c49e0efb67553410a082fde1918a38707452"; \
+    else \
+      ORT_WHL="28/7c/fd253da53594ab8efbefdc85b3638620ab1a6aab6eb7028a513c853559ce/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"; \
+      ORT_SHA="b354afce3333f2859c7e8706d84b6c552beac39233bcd3141ce7ab77b4cabb5d"; \
+    fi && \
+    apt-get update && apt-get install -y --no-install-recommends unzip && \
+    curl -fsSL -o /tmp/ort.whl "https://files.pythonhosted.org/packages/${ORT_WHL}" && \
+    echo "${ORT_SHA}  /tmp/ort.whl" | sha256sum -c - && \
+    unzip -p /tmp/ort.whl "onnxruntime/capi/libonnxruntime.so.${ORT_VER}" > /usr/lib/libonnxruntime.so && \
+    chmod 0755 /usr/lib/libonnxruntime.so && \
     ldconfig && \
-    rm -rf /tmp/ort.tgz /tmp/onnxruntime-linux-*
+    rm -f /tmp/ort.whl && \
+    apt-get purge -y --auto-remove unzip && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /binaries/embed-server /usr/local/bin/embed-server
 COPY --from=builder /binaries/embed-worker /usr/local/bin/embed-worker
