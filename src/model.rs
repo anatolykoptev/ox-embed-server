@@ -333,7 +333,7 @@ impl EmbedModel {
                     def.name
                 )
             })?;
-            opts.add_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
+            opts.set("memory.enable_memory_arena_shrinkage", "cpu:0")
                 .map_err(|e| {
                     format!(
                         "model {}: failed to add arena shrinkage config entry: {e}",
@@ -1059,7 +1059,7 @@ fn build_one_session(
     memory_pattern: bool,
 ) -> Result<MlockedSession, String> {
     // Defence-in-depth: assert the shared CPU arena is registered BEFORE
-    // any Session::builder() call. The reranker (model_reranker/load.rs)
+    // any Session::builder(crate::arena::ort_env()) call. The reranker (model_reranker/load.rs)
     // and splade (model_splade.rs) already do this; the embed path
     // previously relied only on the worker's startup check
     // (register_arena_for_worker in src/bin/worker.rs). If a future
@@ -1094,7 +1094,7 @@ fn build_one_session(
     // `DisableCpuMemArena` (PR #34), the session has only the shared
     // arena to draw from — pattern planning amortizes per-shape
     // scratch allocations across requests.
-    let builder = Session::builder().map_err(|e| format!("session builder: {e}"))?;
+    let builder = Session::builder(crate::arena::ort_env()).map_err(|e| format!("session builder: {e}"))?;
     let builder = onnx_cache::apply_plan(builder, &plan, opt_level)
         .map_err(|e| format!("apply cache plan: {e}"))?;
     let allow_spinning = crate::arena::parse_intra_op_spinning();
@@ -2261,8 +2261,8 @@ mod pad_call_site_tests {
             return;
         };
         // Tests call `load` directly, bypassing main.rs, so do the worker's
-        // init: ORT runtime first, then the shared arena (idempotent).
-        let _ = ort::init().commit();
+        // init: ORT environment first, then the shared arena (idempotent).
+        let _ = crate::arena::ort_env();
         crate::arena::register_shared_cpu_arena_for_model(&def.name).expect("arena registration");
         let handle = crate::metrics::test_prometheus_handle();
         let series = |name: &str, model: &str| {

@@ -75,10 +75,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # debian:trixie-slim (multi-arch index)
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 
-# ONNX Runtime 1.24.3 shared library, taken from the PyPI manylinux wheel:
+# ONNX Runtime 1.32.0 shared library, taken from the PyPI manylinux wheel:
 # github.com/microsoft/onnxruntime releases are no longer reachable (404).
 # libonnxruntime.so is loaded by every worker, so the wheel is verified against
-# a checked-in SHA-256 (from https://pypi.org/pypi/onnxruntime/1.24.3/json) and
+# a checked-in SHA-256 (from https://pypi.org/pypi/onnxruntime/1.32.0/json) and
 # the library is read out of it as capi/libonnxruntime.so.<ver>. Bump the
 # version, both URLs and both hashes together.
 # curl and unzip are needed only for this step; both are purged in the same
@@ -86,10 +86,10 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 # `embed-server healthcheck`).
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl unzip && \
-    ORT_VER="1.24.3" && \
+    ORT_VER="1.32.0" && \
     case "$(uname -m)" in \
-      aarch64) ORT_WHL="1c/dc/1f5489f7b21817d4ad352bf7a92a252bd5b438bcbaa7ad20ea50814edc79/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl"; ORT_SHA256=0a9847b870b6cb462652b547bc98c49e0efb67553410a082fde1918a38707452 ;; \
-      x86_64)  ORT_WHL="28/7c/fd253da53594ab8efbefdc85b3638620ab1a6aab6eb7028a513c853559ce/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"; ORT_SHA256=b354afce3333f2859c7e8706d84b6c552beac39233bcd3141ce7ab77b4cabb5d ;; \
+      aarch64) ORT_WHL="4a/8f/1e43fb994513c7c7a9c6965272ef89d963c1bd4080993a6267bf913701d1/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_28_aarch64.whl"; ORT_SHA256=e36c187006e7a7c8b8d6d57f1a209dd63f52430dca6c282b177718ad6b841054 ;; \
+      x86_64)  ORT_WHL="a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_28_x86_64.whl"; ORT_SHA256=99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8 ;; \
       *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
     esac && \
     curl -fsSL -o /tmp/ort.whl "https://files.pythonhosted.org/packages/${ORT_WHL}" && \

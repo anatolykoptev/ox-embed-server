@@ -49,6 +49,16 @@ use ort::AsPointer;
 use ort::environment::Environment;
 use ort_sys::{OrtAllocatorType, OrtArenaCfg, OrtEnv, OrtMemType, OrtMemoryInfo};
 
+/// The process-wide ORT environment. Since ort 2.0.0-rc.14 an `Environment` must be
+/// built explicitly and passed to `Session::builder(&env)`; ort only keeps a weak
+/// reference to it, so it is held here for the life of the process. Lazily built on
+/// first use (`ORT_DYLIB_PATH` is resolved by `load-dynamic`); `main`/`worker` call it
+/// at startup so a missing or incompatible libonnxruntime fails there, loudly.
+pub fn ort_env() -> &'static Environment {
+    static ENV: std::sync::OnceLock<Environment> = std::sync::OnceLock::new();
+    ENV.get_or_init(|| ort::init().build().expect("ort environment init failed"))
+}
+
 /// Set to `true` inside `register_shared_cpu_arena()` after a successful
 /// (or already-registered) registration. Guards against the silent-bug where
 /// sessions are created before the shared arena is registered — in that case
@@ -351,7 +361,7 @@ pub(crate) fn parse_intra_op_spinning() -> bool {
 /// success and log instead of panicking, since the registration only needs
 /// to happen once per env.
 ///
-/// MUST be called after `ort::init().commit()` and BEFORE any
+/// MUST be called after `ort_env()` is initialised and BEFORE any
 /// `Session::builder()`. Sessions then opt in via `.with_env_allocators()`.
 ///
 /// `model_key` — the model this worker serves (e.g. `"jina-code-v2"`).
@@ -445,9 +455,8 @@ fn register_shared_cpu_arena_with_cfg(cfg: ArenaCfg) -> Result<(), String> {
         return Err("CreateArenaCfgV2 returned non-null status".into());
     }
 
-    // 3. Register on the global environment. Environment::current() returns
-    //    the singleton committed by ort::init().
-    let env = Environment::current().map_err(|e| format!("Environment::current: {e}"))?;
+    // 3. Register on the process-wide environment (see `ort_env`).
+    let env = ort_env();
     // SAFETY: ORT C API takes *mut OrtEnv but only mutates internal env state
     // (allocator registry) under its own lock. Casting *const to *mut is safe
     // here per ORT API contract.
