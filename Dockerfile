@@ -66,18 +66,18 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
 
-# ONNX Runtime 1.24.3 shared library, taken from the PyPI manylinux wheel:
+# ONNX Runtime 1.32.0 shared library, taken from the PyPI manylinux wheel:
 # github.com/microsoft/onnxruntime releases are no longer reachable (404). The wheel
 # ships the same libonnxruntime.so as the release tarball, as capi/libonnxruntime.so.<ver>.
-# URL + sha256 are pinned per arch (https://pypi.org/pypi/onnxruntime/1.24.3/json).
+# URL + sha256 are pinned per arch (https://pypi.org/pypi/onnxruntime/1.32.0/json).
 ARG TARGETARCH
-RUN ORT_VER="1.24.3" && \
+RUN ORT_VER="1.32.0" && \
     if [ "$TARGETARCH" = "arm64" ]; then \
-      ORT_WHL="1c/dc/1f5489f7b21817d4ad352bf7a92a252bd5b438bcbaa7ad20ea50814edc79/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl"; \
-      ORT_SHA="0a9847b870b6cb462652b547bc98c49e0efb67553410a082fde1918a38707452"; \
+      ORT_WHL="4a/8f/1e43fb994513c7c7a9c6965272ef89d963c1bd4080993a6267bf913701d1/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_28_aarch64.whl"; \
+      ORT_SHA="e36c187006e7a7c8b8d6d57f1a209dd63f52430dca6c282b177718ad6b841054"; \
     else \
-      ORT_WHL="28/7c/fd253da53594ab8efbefdc85b3638620ab1a6aab6eb7028a513c853559ce/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"; \
-      ORT_SHA="b354afce3333f2859c7e8706d84b6c552beac39233bcd3141ce7ab77b4cabb5d"; \
+      ORT_WHL="a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-${ORT_VER}-cp312-cp312-manylinux_2_28_x86_64.whl"; \
+      ORT_SHA="99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8"; \
     fi && \
     apt-get update && apt-get install -y --no-install-recommends unzip && \
     curl -fsSL -o /tmp/ort.whl "https://files.pythonhosted.org/packages/${ORT_WHL}" && \

@@ -159,9 +159,7 @@ async fn main() {
     let otel_provider = otel::init();
 
     // Initialize ort runtime explicitly (required for load-dynamic).
-    if !ort::init().commit() {
-        eprintln!("ort init failed (environment already configured?)");
-    }
+    let _ = arena::ort_env();
     tracing::info!("ort runtime initialized");
 
     // glibc `malloc_trim(0)` background task — port of the TEI pattern at

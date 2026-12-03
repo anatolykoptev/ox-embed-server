@@ -247,12 +247,10 @@ async fn main() -> anyhow::Result<()> {
 
     // Initialize the ORT runtime explicitly BEFORE arena registration.
     // arena::register_shared_cpu_arena documents that it MUST be called
-    // after `ort::init().commit()` — the worker previously relied on
+    // after `ort_env()` is built — the worker previously relied on
     // lazy init, which meant the global thread pool options were never
     // set in the process that actually runs inference.
-    if !ort::init().commit() {
-        tracing::warn!("ort init failed (environment already configured?)");
-    }
+    let _ = embed_server::arena::ort_env();
     tracing::info!(model = %model_name, "ort runtime initialized in worker");
 
     // Resolve max_waiters once at startup -- cheaper than re-reading env
