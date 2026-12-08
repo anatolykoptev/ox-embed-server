@@ -33,6 +33,7 @@ Multi-process:
 - `EMBED_MULTI_PROCESS=1` — supervisor spawns workers. Set to `0` for monolith rollback.
 - `EMBED_WORKER_BIN=/usr/local/bin/embed-worker` — shipped in image.
 - `EMBED_WORKER_SOCKET_DIR=/tmp/embed-workers` — UDS socket directory.
+- `EMBED_WORKER_SPAWN_DELAY_MS` (default `2000`) — milliseconds the supervisor waits between successive worker spawns (the first starts at once), so the previous worker's ONNX read warms the pagecache before the next cold load; `0` disables the stagger, an unparsable value warns and falls back to the default, and startup is delayed by `(workers - 1) × delay` (PR #79).
 - `EMBED_IPC_TIMEOUT_SECS` (default `60`) — whole-IPC deadline per request (permit wait + connect + write + read). `EMBED_IPC_TIMEOUT_SECS_<MODEL>` overrides per model. A wedged worker fails with 503 + `Retry-After: 5` instead of hanging.
 - `MAX_CONCURRENT_EMBED_REQUESTS` — global `/v1/embeddings` concurrency cap; `MAX_CONCURRENT_EMBED_REQUESTS_<MODEL>` per-model; `0` disables. Unset → per-model `pool × intra × 8`, floor 16. Over cap → 429 + `Retry-After: 1`.
 
