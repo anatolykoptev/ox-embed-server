@@ -1,6 +1,6 @@
 # embed-server — архитектурные диаграммы
 
-LikeC4 source. Build → static SPA → `https://m.krolik.run/c4/embed-server/`.
+LikeC4 source. Build → static SPA → `https://m.koptev.me/c4/embed-server/`.
 
 Single process serving three model classes concurrently:
 

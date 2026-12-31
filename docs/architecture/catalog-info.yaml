@@ -24,7 +24,7 @@ metadata:
     krolik.run/dozor: embed-server
     krolik.run/port: "8082"
   links:
-    - url: https://m.krolik.run/c4/ox-embed-server/
+    - url: https://m.koptev.me/c4/ox-embed-server/
       title: Architecture diagrams
     - url: https://github.com/anatolykoptev/ox-embed-server
       title: GitHub repo
